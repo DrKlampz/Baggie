@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.8.13
+
+- New: the issue window (/issues) has a "Copy for Discord" button: it puts the issues in a message ready to paste into a Discord DM (add-ons cannot reach Discord themselves). Routine records such as a throttled auction house or a sound that played are filed under Notes, not counted as issues
+
 ## v0.8.12
 
 - New: a vendor whose chat window offers only "I would like to buy from you" now opens its shop straight away. Nothing is picked when the chat also has a quest or any other choice, and holding Shift shows the chat window instead. Turn it off in Options > Vendors and mail
