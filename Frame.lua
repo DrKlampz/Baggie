@@ -762,12 +762,32 @@ local function GetButton(bag, slot)
     Wrap(btn)
     -- bank open + right-click: herbs and the like go to the matching special bank bag first
     btn:HookScript("PreClick", function(self, mouse)
+        -- remember what was clicked, so a blocked action right after it can say which item it was (see below)
+        pcall(function()
+            local link = C_Container and C_Container.GetContainerItemLink and C_Container.GetContainerItemLink(self.bag, self.slot)
+            B.lastClick = { t = GetTime(), mouse = tostring(mouse), bag = self.bag, slot = self.slot, link = link and tostring(link) or "(empty)", combat = InCombatLockdown and InCombatLockdown() or false }
+        end)
         if mouse == "RightButton" and not (_G.IsModifierKeyDown and _G.IsModifierKeyDown()) and self.bag and B.SmartBankStore then
             pcall(B.SmartBankStore, self.bag, self.slot)
         end
     end)
     buttons[key] = btn
     return btn
+end
+
+-- when the game blocks something right after a click on an item, note which item and button it was
+do
+    local ev = CreateFrame("Frame")
+    for _, e in ipairs({ "ADDON_ACTION_BLOCKED", "ADDON_ACTION_FORBIDDEN" }) do pcall(ev.RegisterEvent, ev, e) end
+    ev:SetScript("OnEvent", function(_, _, addon)
+        if addon ~= "Baggie" then return end
+        pcall(function()
+            local c, D = B.lastClick, _G.DavidIssues
+            if not (c and D and D.Add) then return end
+            if GetTime() - c.t > 3 then return end
+            D.Add("Baggie", "note", "click context", ("%s-click on bag %s slot %s: %s%s"):format(c.mouse, tostring(c.bag), tostring(c.slot), c.link, c.combat and " (in combat)" or ""))
+        end)
+    end)
 end
 
 local function NewGhost(parent, name, onClick)

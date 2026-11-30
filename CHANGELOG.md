@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.8.14
+
+- Changed: when a click on an item is blocked, the issue log now notes which bag slot and item was clicked, to help track down the cause
+
 ## v0.8.13
 
 - New: the issue window (/issues) has a "Copy for Discord" button: it puts the issues in a message ready to paste into a Discord DM (add-ons cannot reach Discord themselves). Routine records such as a throttled auction house or a sound that played are filed under Notes, not counted as issues
