@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.8.15
+
+- Fixed: after a reload in combat the bag window was left tiny with the slots piled up; the window is now sized before the slots are attached, so the game no longer blocks it
+
 ## v0.8.14
 
 - Changed: when a click on an item is blocked, the issue log now notes which bag slot and item was clicked, to help track down the cause

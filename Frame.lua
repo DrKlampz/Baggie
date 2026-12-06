@@ -929,6 +929,21 @@ local function Relayout(slots, text)
     lastCells, lastCount = cells, count
     B.slotsNow = slots
 
+    -- Size the window BEFORE any slot button is attached to it. Once a secure item button is anchored to the window the
+    -- game refuses to resize it in combat, which is what left everything piled up after a reload in combat.
+    do
+        local rows0 = math.max(1, math.ceil(count / B.db.cols))
+        local y0 = TOP + rows0 * (CELL + GAP) - GAP
+        for _, sec in ipairs(B.ExtraSections()) do
+            y0 = y0 + 8
+            if B.db.sectionLabels then y0 = y0 + 18 end
+            local n0 = 0
+            for _, bag in ipairs(sec.bags) do n0 = n0 + B.NumSlots(bag) end
+            y0 = y0 + math.ceil(n0 / B.db.cols) * (CELL + GAP) - GAP
+        end
+        pcall(win.SetSize, win, PAD * 2 + B.db.cols * (CELL + GAP) - GAP, y0 + BOTTOM + (B.db.showBags and 30 or 0))
+    end
+
     for _, b in pairs(buttons) do b.cell = nil b:Hide() b.pickGlow:Hide() end
     for _, g in pairs(ghosts) do g.cell = nil g:Hide() end
 
@@ -970,7 +985,7 @@ local function Relayout(slots, text)
     local rows = math.max(1, math.ceil(count / B.db.cols))
     local bottom = BOTTOM + (B.db.showBags and 30 or 0)
     local endY = PlaceSections(TOP + rows * (CELL + GAP) - GAP, inset)
-    win:SetSize(PAD * 2 + B.db.cols * (CELL + GAP) - GAP, endY + bottom)
+    pcall(win.SetSize, win, PAD * 2 + B.db.cols * (CELL + GAP) - GAP, endY + bottom)
 end
 
 local function Footer(slots)
