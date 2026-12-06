@@ -980,9 +980,26 @@ end
 do
     local lastUser, prev, busy = 0, nil, false
     local function Touch() lastUser = (_G.GetTime and _G.GetTime()) or 0 end
+    -- Who moves your items: when another add-on picks up or splits a bag item, note which one (at most once
+    -- per add-on every 30 seconds) so items that jump around can be traced to the add-on doing it.
+    local movers = {}
+    local function NoteMover(fn)
+        local ok, st = pcall(function() return debugstack and debugstack(3, 4, 0) or "" end)
+        if not ok or type(st) ~= "string" then return end
+        for who in st:gmatch("AddOns[\\/]([^\\/:]+)[\\/]") do
+            if who ~= "Baggie" then
+                local now = (_G.GetTime and _G.GetTime()) or 0
+                if not movers[who] or now - movers[who] > 30 then
+                    movers[who] = now
+                    if B.Issue then pcall(B.Issue, "note", "items moved by another add-on: " .. who, fn .. " called from " .. (st:match("AddOns[\\/][^\\/:]+[\\/][^\n]*") or who)) end
+                end
+                return
+            end
+        end
+    end
     for _, n in ipairs({ "PickupContainerItem", "SplitContainerItem", "UseContainerItem" }) do
-        if C and C[n] then hooksecurefunc(C, n, Touch) end
-        if _G[n] then hooksecurefunc(n, Touch) end
+        if C and C[n] then hooksecurefunc(C, n, function() Touch() NoteMover(n) end) end
+        if _G[n] then hooksecurefunc(n, function() Touch() NoteMover(n) end) end
     end
 
     -- every slot in the window's own numbering; c[5] marks slots of special bags (quivers, herb bags...)
