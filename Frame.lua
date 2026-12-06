@@ -960,6 +960,7 @@ local function Relayout(slots, text)
     for _, b in pairs(buttons) do b.cell = nil b:Hide() b.pickGlow:Hide() end
     for _, g in pairs(ghosts) do g.cell = nil g:Hide() end
 
+    local dbgStale, dbgHidden = 0, 0
     for c = 1, count do
         local x = cells[c]
         local px, py = CellPosition(c)
@@ -977,6 +978,11 @@ local function Relayout(slots, text)
                         btn:ClearAllPoints()
             btn:SetPoint("TOPLEFT", win, "TOPLEFT", px, py)
             btn:Show()
+            do
+                local _, _, _, gx, gy = btn:GetPoint()
+                if not gx or math.abs(gx - px) > 0.5 or math.abs(gy - py) > 0.5 then dbgStale = dbgStale + 1 end
+                if not btn:IsShown() then dbgHidden = dbgHidden + 1 end
+            end
             if pick and pick.cell == c then btn.pickGlow:Show() end
         elseif x and x.kind == "ghost" then
             local g = GetGhost(c)
@@ -999,6 +1005,13 @@ local function Relayout(slots, text)
     local bottom = BOTTOM + (B.db.showBags and 30 or 0)
     local endY = PlaceSections(TOP + rows * (CELL + GAP) - GAP, inset)
     SizeWindow(PAD * 2 + B.db.cols * (CELL + GAP) - GAP, endY + bottom, "after slots")
+    if InCombat() then
+        B.combatDbg = (B.combatDbg or 0) + 1
+        if B.combatDbg <= 4 then
+            B.Print(("combat layout: slots=%d cols=%d cell=%d gap=%d pad=%d window=%dx%d buttons moved wrong=%d not shown=%d"):format(
+                count, B.db.cols, CELL, GAP, PAD, win:GetWidth() or 0, win:GetHeight() or 0, dbgStale, dbgHidden))
+        end
+    end
 end
 
 local function Footer(slots)
