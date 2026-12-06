@@ -913,6 +913,19 @@ local function PlaceSections(startY, inset)
     return y
 end
 
+local function SizeWindow(w, h, where)
+    pcall(win.SetSize, win, w, h)
+    local cw, ch = win:GetWidth() or 0, win:GetHeight() or 0
+    if math.abs(cw - w) > 1 or math.abs(ch - h) > 1 then
+        B.sizeBlocked = (B.sizeBlocked or 0) + 1
+        if B.sizeBlocked <= 3 then
+            B.Print(("bag window could not be resized (%s): wanted %dx%d, is %dx%d, combat=%s, buttons=%d"):format(where, w, h, cw, ch, tostring(InCombat() and true or false), (function() local n = 0 for _ in pairs(buttons) do n = n + 1 end return n end)()))
+        end
+        return false
+    end
+    return true
+end
+
 local function Relayout(slots, text)
     local pins = B.Pins()
     CELL = math.max(24, math.min(56, tonumber(B.db.cellSize) or 37))
@@ -941,7 +954,7 @@ local function Relayout(slots, text)
             for _, bag in ipairs(sec.bags) do n0 = n0 + B.NumSlots(bag) end
             y0 = y0 + math.ceil(n0 / B.db.cols) * (CELL + GAP) - GAP
         end
-        pcall(win.SetSize, win, PAD * 2 + B.db.cols * (CELL + GAP) - GAP, y0 + BOTTOM + (B.db.showBags and 30 or 0))
+        SizeWindow(PAD * 2 + B.db.cols * (CELL + GAP) - GAP, y0 + BOTTOM + (B.db.showBags and 30 or 0), "before slots")
     end
 
     for _, b in pairs(buttons) do b.cell = nil b:Hide() b.pickGlow:Hide() end
@@ -985,7 +998,7 @@ local function Relayout(slots, text)
     local rows = math.max(1, math.ceil(count / B.db.cols))
     local bottom = BOTTOM + (B.db.showBags and 30 or 0)
     local endY = PlaceSections(TOP + rows * (CELL + GAP) - GAP, inset)
-    pcall(win.SetSize, win, PAD * 2 + B.db.cols * (CELL + GAP) - GAP, endY + bottom)
+    SizeWindow(PAD * 2 + B.db.cols * (CELL + GAP) - GAP, endY + bottom, "after slots")
 end
 
 local function Footer(slots)
