@@ -2,6 +2,7 @@
 
 ## v0.8.15
 
+- Fixed: typing a color code in the color picker's box and pressing Apply gave an error on this client; it now sets the color
 - Fixed: after a reload in combat the bag window was left tiny with the slots piled up; the window is now sized before the slots are attached, so the game no longer blocks it
 - New: 24 more corner pieces to choose from under Options and looks > Artwork > Corner pieces: Chinese fret, cloud and wave, Celtic knots, scrollwork, flourishes and geometric styles
 
