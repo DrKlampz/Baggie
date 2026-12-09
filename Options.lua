@@ -822,13 +822,14 @@ local function Build()
     t:SetFont("Fonts\\MORPHEUS.TTF", 17, "")
     t:SetTextColor(GOLD[1], GOLD[2], GOLD[3])
     t:SetPoint("TOPLEFT", 16, -12)
-    t:SetText("Baggie")
+    t:SetText("Baggie") win.title = t
     local sub = Text(win, 11, DIM)
     sub:SetPoint("LEFT", t, "RIGHT", 8, -1)
     sub:SetText("options")
     local x = CreateFrame("Button", nil, win, "UIPanelCloseButton")
-    x:SetPoint("TOPRIGHT", 2, 2)
+    x:SetPoint("TOPRIGHT", 2, 2) win.closeBtn = x
     table.insert(_G.UISpecialFrames, "BaggieOptions")
+    if B.WinLook then B.WinLook.Attach("options", win) end
     if B.WinLook and B.WinLook.AddDockTabs then B.WinLook.AddDockTabs(win, "opts") end
 
     -- sync switch

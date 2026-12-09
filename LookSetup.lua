@@ -9,6 +9,7 @@ B.WinLook.Setup({
     windows = {
         { id = "bags", name = "Inventory", global = "BaggieFrame", strip = "backdrop", noScale = true, noAlpha = true, defaultOn = true, dividerY = -55, hide = { "bar" }, title = function(f) return f.title end, close = function(f) return f.closeBtn end },
         { id = "bank", name = "Bank", global = "BaggieBankFrame", strip = "backdrop", noScale = true, noAlpha = true, defaultOn = true, dividerY = -55, hide = { "bar" }, title = function(f) return f.title end, close = function(f) return f.closeBtn end },
+        { id = "options", name = "Options window", global = "BaggieOptions", strip = "backdrop", noScale = true, title = function(f) return f.title end, close = function(f) return f.closeBtn end },
         { id = "guild", name = "Guild Bank", global = "BaggieGuildBankFrame", strip = "backdrop", noScale = true, noAlpha = true, defaultOn = true, dividerY = -55, hide = { "bar" }, title = function(f) return f.title end, close = function(f) return f.closeBtn end },
     },
 })
