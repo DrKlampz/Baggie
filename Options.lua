@@ -143,7 +143,7 @@ local SECTIONS = {
           names = { name = "Baggie", char = "Your character's bags", bags = "Bags", none = "None" } },
         { key = "showBags", kind = "check", label = "Show your equipped bag slots" },
         { key = "showSearch", kind = "check", label = "Search box (also on the bank and guild bank)" },
-        { key = "showSort", kind = "check", label = "Sort button, also on the bank and guild bank (only sorts when clicked)" },
+        { key = "showSort", kind = "check", label = "Sort button (also on bank and guild bank)" },
         { key = "fillFront", kind = "check", label = "New items go to the first free slot" },
         { key = "glowNew", kind = "check", label = "Glow new items until you point at them" },
         { key = "lockPos", kind = "check", label = "Lock window position (shows a padlock in the title bar)" },
