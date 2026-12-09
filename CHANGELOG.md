@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.8.16
+
+- Fixed: destroying marked quest items said it destroyed all of them when the game had only allowed the first one (it refuses add-ons a destroy that is not straight from a click). It now says how many really went and asks again for the rest
+
 ## v0.8.15
 
 - Fixed: typing a color code in the color picker's box and pressing Apply gave an error on this client; it now sets the color

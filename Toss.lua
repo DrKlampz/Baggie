@@ -229,6 +229,15 @@ local function Go()
             B.Pickup(job.bag, job.slot)
             if _G.GetCursorInfo and _G.GetCursorInfo() == "item" and _G.DeleteCursorItem then
                 _G.DeleteCursorItem()
+                if _G.GetCursorInfo and _G.GetCursorInfo() == "item" then
+                    -- the game only lets an add-on destroy an item right when you click, so the rest wait for another click
+                    if _G.ClearCursor then _G.ClearCursor() end
+                    running = false
+                    Say(("destroyed %d stack%s. The game only allows one at a time from an add-on, so click Destroy again for the rest"):format(done, done == 1 and "" or "s"))
+                    if B.Frame and B.Frame.Refresh then B.Frame.Refresh() end
+                    if _G.C_Timer then _G.C_Timer.After(0.2, function() T.Run() end) end
+                    return
+                end
                 done = done + 1
             else
                 if _G.ClearCursor then _G.ClearCursor() end
