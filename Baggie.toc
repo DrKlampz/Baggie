@@ -24,4 +24,5 @@ Options.lua
 BankFrame.lua
 BankGossip.lua
 Look.lua
+Changelog.lua
 LookSetup.lua
