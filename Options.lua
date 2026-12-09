@@ -831,6 +831,7 @@ local function Build()
     table.insert(_G.UISpecialFrames, "BaggieOptions")
     if B.WinLook then B.WinLook.Attach("options", win) end
     if B.WinLook and B.WinLook.AddDockTabs then B.WinLook.AddDockTabs(win, "opts") end
+    if B.WinLook and B.WinLook.AddDockTabs then sub:Hide() end   -- the Options tab says it already
 
     -- sync switch
     local sync = Box(win, 16, 16)
