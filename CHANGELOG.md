@@ -1,8 +1,11 @@
 # Changelog
 
-## v0.8.17
+## v0.8.18
 
 - Fixed: the X at the top right of the bag window did nothing in combat. It now closes the window in combat too.
+
+## v0.8.17
+
 - Fixed: the Baggie options window now follows the shared look like the bag windows, and its title no longer shows "options" twice
 - New: one welcome window and one What's new window for all of the add-ons (type /myaddons or /whatsnew to open them again), and a one-window health overview in the issue log
 - New: every window now wears your faction's look out of the box (red for Horde, blue for Alliance, with the faction crest) with the plain X close button, and window looks are synced between windows by default
