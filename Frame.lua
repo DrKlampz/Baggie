@@ -1360,6 +1360,21 @@ local function Create()
     close:SetPoint("TOPRIGHT", 2, 1)
     win.closeBtn = close
     close:SetScript("OnClick", function() F.Close() end)
+    -- The window is protected, so in combat plain Lua may not hide it and the X did nothing. A secure button laid over the X hides it
+    -- through a snippet, which the game allows in combat. Out of combat it does the same job as the X underneath.
+    do
+        local ok, ov = pcall(CreateFrame, "Button", "BaggieCloseOverlay", win, "SecureHandlerClickTemplate")
+        if ok and ov then
+            ov:SetAllPoints(close)
+            ov:SetFrameLevel(close:GetFrameLevel() + 5)
+            ov:RegisterForClicks("AnyUp")
+            ov:SetFrameRef("win", win)
+            ov:SetAttribute("_onclick", [[ self:GetFrameRef("win"):Hide() ]])
+            ov:SetScript("OnEnter", function() if close.LockHighlight then close:LockHighlight() end end)
+            ov:SetScript("OnLeave", function() if close.UnlockHighlight then close:UnlockHighlight() end end)
+            win.closeOverlay = ov
+        end
+    end
 
     win.search = CreateFrame("EditBox", "BaggieSearch", win, "InputBoxTemplate")
     win.search:SetSize(120, 18)
