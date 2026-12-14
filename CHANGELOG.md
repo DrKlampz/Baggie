@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.8.19
+
+- Fixed: the bag window no longer collapses to a sliver with its slots spilling off the screen when it opens or rebuilds during combat (the new close button fix was getting in the way of resizing the window)
+
+
 ## v0.8.18
 
 - Fixed: the X at the top right of the bag window did nothing in combat. It now closes the window in combat too.

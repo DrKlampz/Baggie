@@ -913,6 +913,25 @@ local function PlaceSections(startY, inset)
     return y
 end
 
+-- The window is protected, so in combat plain Lua may not hide it and the X did nothing. A secure button laid over the X hides it
+-- through a snippet, which the game allows in combat. It is made only after the window has its size and out of combat: a secure
+-- button on the window stops the game resizing it during combat, and a window first opened in combat has to be resized.
+local function MakeCloseOverlay()
+    if win.closeOverlay or InCombat() or not win.closeBtn then return end
+    local close = win.closeBtn
+    local ok, ov = pcall(CreateFrame, "Button", "BaggieCloseOverlay", win, "SecureHandlerClickTemplate")
+    if ok and ov then
+        ov:SetAllPoints(close)
+        ov:SetFrameLevel(close:GetFrameLevel() + 5)
+        ov:RegisterForClicks("AnyUp")
+        ov:SetFrameRef("win", win)
+        ov:SetAttribute("_onclick", [[ self:GetFrameRef("win"):Hide() ]])
+        ov:SetScript("OnEnter", function() if close.LockHighlight then close:LockHighlight() end end)
+        ov:SetScript("OnLeave", function() if close.UnlockHighlight then close:UnlockHighlight() end end)
+        win.closeOverlay = ov
+    end
+end
+
 local function SizeWindow(w, h, where)
     pcall(win.SetSize, win, w, h)
     local cw, ch = win:GetWidth() or 0, win:GetHeight() or 0
@@ -954,7 +973,9 @@ local function Relayout(slots, text)
             for _, bag in ipairs(sec.bags) do n0 = n0 + B.NumSlots(bag) end
             y0 = y0 + math.ceil(n0 / B.db.cols) * (CELL + GAP) - GAP
         end
-        SizeWindow(PAD * 2 + B.db.cols * (CELL + GAP) - GAP, y0 + BOTTOM + (B.db.showBags and 30 or 0), "before slots")
+        if SizeWindow(PAD * 2 + B.db.cols * (CELL + GAP) - GAP, y0 + BOTTOM + (B.db.showBags and 30 or 0), "before slots") then
+            MakeCloseOverlay()
+        end
     end
 
     for _, b in pairs(buttons) do b.cell = nil b:Hide() b.pickGlow:Hide() end
@@ -1360,22 +1381,6 @@ local function Create()
     close:SetPoint("TOPRIGHT", 2, 1)
     win.closeBtn = close
     close:SetScript("OnClick", function() F.Close() end)
-    -- The window is protected, so in combat plain Lua may not hide it and the X did nothing. A secure button laid over the X hides it
-    -- through a snippet, which the game allows in combat. Out of combat it does the same job as the X underneath.
-    do
-        local ok, ov = pcall(CreateFrame, "Button", "BaggieCloseOverlay", win, "SecureHandlerClickTemplate")
-        if ok and ov then
-            ov:SetAllPoints(close)
-            ov:SetFrameLevel(close:GetFrameLevel() + 5)
-            ov:RegisterForClicks("AnyUp")
-            ov:SetFrameRef("win", win)
-            ov:SetAttribute("_onclick", [[ self:GetFrameRef("win"):Hide() ]])
-            ov:SetScript("OnEnter", function() if close.LockHighlight then close:LockHighlight() end end)
-            ov:SetScript("OnLeave", function() if close.UnlockHighlight then close:UnlockHighlight() end end)
-            win.closeOverlay = ov
-        end
-    end
-
     win.search = CreateFrame("EditBox", "BaggieSearch", win, "InputBoxTemplate")
     win.search:SetSize(120, 18)
     win.search:SetPoint("TOPRIGHT", -34, -5)
