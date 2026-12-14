@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.8.20
+
+- Fixed: opening the bags for the first time during a fight could leave the window as a 2x1 sliver (the game refuses to resize it in combat). It now gets its real size at login, out of combat, and remembers the last working size.
+
 ## v0.8.19
 
 - Fixed: the bag window no longer collapses to a sliver with its slots spilling off the screen when it opens or rebuilds during combat (the new close button fix was getting in the way of resizing the window)

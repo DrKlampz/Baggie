@@ -942,6 +942,7 @@ local function SizeWindow(w, h, where)
         end
         return false
     end
+    if B.db and not InCombat() then B.db.lastW, B.db.lastH = math.floor(w + 0.5), math.floor(h + 0.5) end
     return true
 end
 
@@ -1809,6 +1810,11 @@ end
 
 function F.Setup()
     Create()
+    -- the window is a protected frame: once combat starts the game refuses to size it, so a window first laid out during
+    -- a fight stayed 2x1 (an empty sliver). Give it a real size now, out of combat, from the last one that worked.
+    if win and not InCombat() then
+        pcall(win.SetSize, win, (B.db and B.db.lastW) or 480, (B.db and B.db.lastH) or 400)
+    end
     F.ApplyLook()
     RestorePosition()
     F.ApplyOverrides()
