@@ -26,3 +26,4 @@ BankGossip.lua
 Look.lua
 Changelog.lua
 LookSetup.lua
+VersionCheck.lua

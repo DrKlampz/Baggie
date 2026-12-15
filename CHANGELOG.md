@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.8.21
+
+- New: Update check: each addon now tells you in chat, once, when a newer version is out. Players running it share their version with guildmates and group members, and anyone with an older copy is told. Nothing is sent to any website.
+
 ## v0.8.20
 
 - Fixed: opening the bags for the first time during a fight could leave the window as a 2x1 sliver (the game refuses to resize it in combat). It now gets its real size at login, out of combat, and remembers the last working size.
