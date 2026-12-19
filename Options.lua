@@ -138,7 +138,7 @@ local SECTIONS = {
           names = { comma = "1,234g", space = "1 234g", dot = "1.234g", none = "1234g" } },
         { key = "footerSize", kind = "slider", label = "Bottom line text size", min = 9, max = 18, step = 1 },
         { key = "currencyMode", base = true, kind = "cycle", label = "Currencies", values = { "off", "backpack", "all" },
-          names = { off = "Hidden", backpack = "The ones marked Show on Backpack", all = "All of my currencies" } },
+          names = { off = "Hidden", backpack = "Backpack ones", all = "All currencies" } },
         { key = "currencyStyle", base = true, kind = "cycle", label = "Currency display", values = { "iconcount", "iconnamecount", "namecount", "icononly" },
           names = { iconcount = "Icon and amount", iconnamecount = "Icon, name and amount", namecount = "Name and amount", icononly = "Icon and amount (compact)" } },
         { key = "currencyAlign", base = true, kind = "cycle", label = "Currency row position", values = { "left", "center", "right" },
