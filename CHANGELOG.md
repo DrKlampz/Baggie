@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.8.23
+
+- New: Baggie can show your currencies in a row above the bag bar. Options > Bottom line: Currencies (hidden, the ones marked Show on Backpack, or all of them), display (icon and amount, icon with name and amount, name and amount, compact), row position (left, centered, right), hide currencies you hold none of, and shorten big amounts. Hover a currency for its full tooltip. The window grows to make room and wraps to more rows when there are many.
+
 ## v0.8.22
 
 - Fixed: the shared Welcome and What's new windows now wear the same look as every other window (faction colors, crest, close button) instead of a plain dark box. They are also listed with the other windows in the look options.

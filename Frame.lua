@@ -946,6 +946,155 @@ local function SizeWindow(w, h, where)
     return true
 end
 
+-- Currencies: a row above the bag bar. "backpack" shows the ones marked "Show on Backpack" in the game's Currency tab,
+-- "all" shows every currency you hold.
+local curRaw, curDirty = { all = {}, bp = {} }, true
+local curBtns = {}
+
+local function ReadCurrencies()
+    local all, bp = {}, {}
+    local CI = _G.C_CurrencyInfo
+    if not CI then return all, bp end
+    if CI.GetBackpackCurrencyInfo then
+        for i = 1, 3 do
+            local ok, info = pcall(CI.GetBackpackCurrencyInfo, i)
+            if ok and type(info) == "table" and info.name then
+                bp[#bp + 1] = { name = info.name, icon = info.iconFileID, qty = info.quantity or 0, id = info.currencyTypesID }
+            end
+        end
+    end
+    if CI.GetCurrencyListSize and CI.GetCurrencyListInfo then
+        -- collapsed groups hide their currencies from the list: open them for a moment, read, then close the same ones again
+        local opened = {}
+        pcall(function()
+            for i = (CI.GetCurrencyListSize() or 0), 1, -1 do
+                local info = CI.GetCurrencyListInfo(i)
+                if info and info.isHeader and info.isHeaderExpanded == false and CI.ExpandCurrencyList then
+                    opened[info.name] = true
+                    CI.ExpandCurrencyList(i, true)
+                end
+            end
+            for i = 1, (CI.GetCurrencyListSize() or 0) do
+                local info = CI.GetCurrencyListInfo(i)
+                if info and not info.isHeader and info.name then
+                    all[#all + 1] = { name = info.name, icon = info.iconFileID, qty = info.quantity or 0, id = info.currencyTypesID }
+                end
+            end
+            if next(opened) then
+                for i = (CI.GetCurrencyListSize() or 0), 1, -1 do
+                    local info = CI.GetCurrencyListInfo(i)
+                    if info and info.isHeader and opened[info.name] then CI.ExpandCurrencyList(i, false) end
+                end
+            end
+        end)
+    end
+    return all, bp
+end
+
+local function CurShort(n)
+    n = tonumber(n) or 0
+    if n >= 1000000 then return ("%.1fm"):format(n / 1000000) end
+    if n >= 10000 then return ("%.1fk"):format(n / 1000) end
+    return tostring(n)
+end
+
+-- places the currency row for a window `w` wide and returns the height it needs (0 when it is off or empty)
+function F.CurrenciesDirty() curDirty = true end
+
+function F.LayoutCurrencies(w)
+    if not win or not win.footerLayer then return 0 end
+    local mode = B.db.currencyMode or "backpack"
+    if not win.curBar then
+        win.curBar = CreateFrame("Frame", nil, win.footerLayer)
+        win.curBar:SetSize(10, 10)
+    end
+    for _, b in ipairs(curBtns) do b:Hide() end
+    if mode == "off" then win.curBar:Hide() return 0 end
+    if curDirty then
+        local okR, a, bp = pcall(ReadCurrencies)
+        if okR then curRaw = { all = a or {}, bp = bp or {} } end
+        curDirty = false
+    end
+    local src = mode == "all" and curRaw.all or curRaw.bp
+    local list = {}
+    for _, c in ipairs(src) do
+        if not (mode == "all" and B.db.currencyHideZero ~= false and (c.qty or 0) <= 0) then list[#list + 1] = c end
+    end
+    if #list == 0 then win.curBar:Hide() return 0 end
+
+    local fs = tonumber(B.db.footerSize) or 11
+    local font = B.FontPath and B.FontPath(B.db.font) or "Fonts\\FRIZQT__.TTF"
+    local style = B.db.currencyStyle or "iconcount"
+    local isz = fs + 3
+    local rowH = math.max(16, fs + 6)
+    local availW = math.max(60, w - 2 * PAD)
+    local rows, cur, curW = {}, {}, 0
+    for i, c in ipairs(list) do
+        local b = curBtns[i]
+        if not b then
+            b = CreateFrame("Button", nil, win.curBar)
+            b.icon = b:CreateTexture(nil, "ARTWORK")
+            b.text = b:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+            b:SetScript("OnEnter", function(self)
+                if not GameTooltip then return end
+                GameTooltip:SetOwner(self, "ANCHOR_TOP")
+                local c2 = self.cur
+                if c2 and c2.id and GameTooltip.SetCurrencyByID and pcall(GameTooltip.SetCurrencyByID, GameTooltip, c2.id) then
+                else GameTooltip:AddLine(c2 and c2.name or "", 1, 1, 1) GameTooltip:AddLine(tostring(c2 and c2.qty or 0), 1, 0.85, 0.4) end
+                GameTooltip:Show()
+            end)
+            b:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+            curBtns[i] = b
+        end
+        b.cur = c
+        local q = B.db.currencyShort and CurShort(c.qty) or tostring(c.qty)
+        local showIcon = style ~= "namecount" and c.icon
+        local txt
+        if style == "icononly" then txt = "|cffffffff" .. q .. "|r"
+        elseif style == "iconnamecount" or style == "namecount" then txt = "|cffbbbbbb" .. c.name .. "|r  |cffffffff" .. q .. "|r"
+        else txt = "|cffffffff" .. q .. "|r" end
+        if style == "icononly" and B.db.currencyIconOnlyNoCount then txt = "" end
+        b.text:SetFont(font, fs, "")
+        b.text:SetText(txt)
+        b.icon:SetSize(isz, isz)
+        b.icon:ClearAllPoints()
+        b.text:ClearAllPoints()
+        if showIcon then
+            b.icon:SetTexture(c.icon) b.icon:Show()
+            b.icon:SetPoint("LEFT", b, "LEFT", 0, 0)
+            b.text:SetPoint("LEFT", b.icon, "RIGHT", 3, 0)
+        else
+            b.icon:Hide()
+            b.text:SetPoint("LEFT", b, "LEFT", 0, 0)
+        end
+        local bw = (showIcon and (isz + 3) or 0) + math.ceil(b.text:GetStringWidth() or 0)
+        b:SetSize(math.max(4, bw), rowH)
+        if curW > 0 and curW + 14 + bw > availW then rows[#rows + 1] = { items = cur, w = curW } cur, curW = {}, 0 end
+        cur[#cur + 1] = b
+        curW = curW + (curW > 0 and 14 or 0) + bw
+    end
+    if #cur > 0 then rows[#rows + 1] = { items = cur, w = curW } end
+
+    local align = B.db.currencyAlign or "left"
+    local baseY = 30 + (B.db.showBags and 30 or 0)
+    win.curBar:ClearAllPoints()
+    win.curBar:SetPoint("BOTTOMLEFT", win, "BOTTOMLEFT", PAD, baseY)
+    win.curBar:SetSize(availW, #rows * rowH)
+    -- the first row is the top one
+    for ri, row in ipairs(rows) do
+        local x = 0
+        if align == "center" then x = math.floor((availW - row.w) / 2) elseif align == "right" then x = availW - row.w end
+        for _, b in ipairs(row.items) do
+            b:ClearAllPoints()
+            b:SetPoint("TOPLEFT", win.curBar, "TOPLEFT", x, -(ri - 1) * rowH)
+            b:Show()
+            x = x + b:GetWidth() + 14
+        end
+    end
+    win.curBar:Show()
+    return #rows * rowH + 4
+end
+
 local function Relayout(slots, text)
     local pins = B.Pins()
     CELL = math.max(24, math.min(56, tonumber(B.db.cellSize) or 37))
@@ -962,6 +1111,7 @@ local function Relayout(slots, text)
     lastCells, lastCount = cells, count
     B.slotsNow = slots
 
+    local curH = F.LayoutCurrencies(PAD * 2 + B.db.cols * (CELL + GAP) - GAP)
     -- Size the window BEFORE any slot button is attached to it. Once a secure item button is anchored to the window the
     -- game refuses to resize it in combat, which is what left everything piled up after a reload in combat.
     do
@@ -974,7 +1124,7 @@ local function Relayout(slots, text)
             for _, bag in ipairs(sec.bags) do n0 = n0 + B.NumSlots(bag) end
             y0 = y0 + math.ceil(n0 / B.db.cols) * (CELL + GAP) - GAP
         end
-        if SizeWindow(PAD * 2 + B.db.cols * (CELL + GAP) - GAP, y0 + BOTTOM + (B.db.showBags and 30 or 0), "before slots") then
+        if SizeWindow(PAD * 2 + B.db.cols * (CELL + GAP) - GAP, y0 + BOTTOM + curH + (B.db.showBags and 30 or 0), "before slots") then
             MakeCloseOverlay()
         end
     end
@@ -1024,7 +1174,7 @@ local function Relayout(slots, text)
 
     F.UpdateOverlays()
     local rows = math.max(1, math.ceil(count / B.db.cols))
-    local bottom = BOTTOM + (B.db.showBags and 30 or 0)
+    local bottom = BOTTOM + curH + (B.db.showBags and 30 or 0)
     local endY = PlaceSections(TOP + rows * (CELL + GAP) - GAP, inset)
     SizeWindow(PAD * 2 + B.db.cols * (CELL + GAP) - GAP, endY + bottom, "after slots")
     if InCombat() then
@@ -1822,6 +1972,11 @@ function F.Setup()
     F.BindKeys()
     if B.Minimap then B.Minimap.Create() end
 end
+
+pcall(B.On, "CURRENCY_DISPLAY_UPDATE", B.Safe("currency", function()
+    curDirty = true
+    if win and F.IsOpen() and (B.db.currencyMode or "backpack") ~= "off" then Schedule() end
+end))
 
 for _, e in ipairs({ "BAG_UPDATE", "BAG_UPDATE_DELAYED", "BAG_UPDATE_COOLDOWN", "ITEM_LOCK_CHANGED",
                      "PLAYER_MONEY", "BAG_NEW_ITEMS_UPDATED", "UNIT_INVENTORY_CHANGED" }) do
