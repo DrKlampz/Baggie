@@ -106,6 +106,7 @@ B.DEFAULTS = {
     fillFront = true,    -- a new item goes to the first free slot (nothing else moves)
     showSort = true,     -- Sort button: only sorts when you click it
     showPinMark = true,
+    topUpSaved = true,   -- new items of a saved item go into the saved stack first
     ghostAlpha = 0.35,
     lockPos = false,
     autoOpen = true,     -- open at vendor / mailbox / auction house / bank

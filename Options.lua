@@ -162,6 +162,7 @@ local SECTIONS = {
     } },
     { id = "pins", title = "Saved spots", scope = "inv", rows = {
         { key = "showPinMark", kind = "check", label = "Mark on saved items" },
+        { key = "topUpSaved", kind = "check", label = "New items fill the saved stack first" },
         { key = "pinColor", kind = "color", label = "Mark color" },
         { key = "pinSize", kind = "slider", label = "Mark size", min = 4, max = 14, step = 1 },
         { key = "ghostAlpha", kind = "slider", label = "Empty saved spot opacity", min = 0.1, max = 0.9, step = 0.05, fmt = "%.2f" },

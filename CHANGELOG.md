@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.8.24
+
+- New: when more of an item that has a saved spot arrives in your bags (loot, mail, a vendor, a trade), Baggie now moves it into the stack in the saved spot until that stack is full, instead of leaving it in whichever stack the game topped up. Moving or splitting stacks yourself never triggers it. Options > Saved spots: "New items fill the saved stack first" (on by default).
+
 ## v0.8.23
 
 - New: Baggie can show your currencies in a row above the bag bar. Options > Bottom line: Currencies (hidden, the ones marked Show on Backpack, or all of them), display (icon and amount, icon with name and amount, name and amount, compact), row position (left, centered, right), hide currencies you hold none of, and shorten big amounts. Hover a currency for its full tooltip. The window grows to make room and wraps to more rows when there are many.
