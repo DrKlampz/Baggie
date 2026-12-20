@@ -507,15 +507,22 @@ local function PinnedItemAtCell(c)
     end
 end
 
--- Freeing a saved spot: the item is drawn in that cell, so also put it there for real (if that
--- bag slot is empty), then the window and the bags agree and nothing jumps when the spot is freed.
+-- Freeing a saved spot: the item is drawn in that cell, so also put it there for real (swapping with
+-- whatever is in that bag slot), then the window and the bags agree and nothing jumps when the spot is freed.
 local function SettleBeforeFree(c, id)
     if not (id and c) or (_G.InCombatLockdown and _G.InCombatLockdown()) then return end
     if _G.GetCursorInfo and _G.GetCursorInfo() then return end
     local x = lastCells[c]
     if not x or x.kind ~= "slot" then return end
     local from, to = B.slotsNow and B.slotsNow[x.index], B.slotsNow and B.slotsNow[c]
-    if not (from and to) or x.index == c or to.itemID then return end
+    if not (from and to) or x.index == c then return end
+    -- a slot with another item in it is swapped with this one; a stack of the same item would merge instead, so leave that
+    if to.itemID and to.itemID == from.itemID then return end
+    if to.itemID then
+        local _, _, l1 = B.SlotInfo(from.bag, from.slot)
+        local _, _, l2 = B.SlotInfo(to.bag, to.slot)
+        if l1 or l2 then return end
+    end
     B.Pickup(from.bag, from.slot)
     B.Pickup(to.bag, to.slot)
     if _G.GetCursorInfo and _G.GetCursorInfo() then B.Pickup(from.bag, from.slot) end
