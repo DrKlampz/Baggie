@@ -4,6 +4,8 @@
 
 - New: when more of an item that has a saved spot arrives in your bags (loot, mail, a vendor, a trade), Baggie now moves it into the stack in the saved spot until that stack is full, instead of leaving it in whichever stack the game topped up. Moving or splitting stacks yourself never triggers it. Options > Saved spots: "New items fill the saved stack first" (on by default).
 - Fixed: freeing a saved spot no longer makes the item jump to another place in your bags. Before, it only stayed put when the bag slot behind the spot was empty; now it swaps places with whatever is in that slot.
+- Fixed: characters with two-part names (like Dr Flamel) are now handled in the update check, so you are never mistaken for someone else, and the issue report's Discord text shows your whole name.
+- Fixed: the bag window title shows your whole two-part name.
 
 ## v0.8.23
 

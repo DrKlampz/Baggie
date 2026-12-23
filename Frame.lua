@@ -1448,7 +1448,7 @@ function F.ApplyLook()
     B.styleVer = B.styleVer + 1
     local mode = B.db.titleMode
     local name = (mode == "bags" and "Bags") or
-        (mode == "char" and ((_G.UnitName and _G.UnitName("player") or "Your") .. "'s bags")) or "Baggie"
+        (mode == "char" and ((_G.UnitName and (function() local a, b = _G.UnitName("player"); if type(a) == "string" and type(b) == "string" and b ~= "" and not a:find(" ", 1, true) and b ~= (_G.GetRealmName and _G.GetRealmName()) and b ~= (_G.GetNormalizedRealmName and _G.GetNormalizedRealmName()) and not b:find("^CAMWOW") then return a .. " " .. b end return a end)() or "Your") .. "'s bags")) or "Baggie"
     F.StyleFrame(win, name)
     local fs = tonumber(B.db.footerSize) or 11
     local font = B.FontPath(B.db.font)
