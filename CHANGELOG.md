@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.8.25
+
+- Fixed: the Buy tab button in the bank window sat on top of the last row of slots. The window now has room for it under the grid.
+
 ## v0.8.24
 
 - New: when more of an item that has a saved spot arrives in your bags (loot, mail, a vendor, a trade), Baggie now moves it into the stack in the saved spot until that stack is full, instead of leaving it in whichever stack the game topped up. Moving or splitting stacks yourself never triggers it. Options > Saved spots: "New items fill the saved stack first" (on by default).

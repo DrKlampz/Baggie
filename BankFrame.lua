@@ -369,6 +369,8 @@ local function BankRefreshRaw()
         bw.buy:SetWidth(cost and 150 or 80)
         bw.buy:SetShown(can)
         bw.buy.tabbed = true
+        -- make room under the slot grid for the button so it does not sit on the last row
+        if can then bw:SetHeight(bw:GetHeight() + 26) end
     else
         bw.buy.tabbed = false
         bw.buy:SetShown(not full and B.db.bankShowBags ~= false)
