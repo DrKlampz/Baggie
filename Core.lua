@@ -805,14 +805,6 @@ function B.SortBags(opt)
                 if #cs > 0 then fixed[id] = cs end
             end
         end
-        if attempt == 1 and rcellBag and not mergedDone then
-            local nr, nrc, nfree, ngen = 0, 0, 0, 0
-            for i, v in ipairs(cur) do
-                if rcell[i] then nrc = nrc + 1 if not v then nfree = nfree + 1 end
-                elseif v and not v.skip and v.reag then ngen = ngen + 1 end
-            end
-            B.Say(("reagent bag: %d slots, %d free; %d reagent stacks in your other bags"):format(nrc, nfree, ngen))
-        end
         local moves, mergePhase = nil, false
         if not mergedDone and not opt.cells then
             moves = B.PlanMerge(cur, rcell)

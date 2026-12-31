@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.8.27
+
+- Removed: the "reagent bag: N slots..." line Sort printed in chat.
+
 ## v0.8.26
 
 - New: Sort first combines partial stacks of the same item (for example three half stacks of ore become full stacks), then sorts. In the bank too.
