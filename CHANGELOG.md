@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.8.26
+
+- New: Sort first combines partial stacks of the same item (for example three half stacks of ore become full stacks), then sorts. In the bank too.
+- New: if you carry a reagent bag, Sort now packs your crafting reagents into it, in order, and the rest into your other bags. Reagents already in the reagent bag keep their place; new ones only fill the free room, so Sort never pushes ore out of the bag to make space. Reagents that do not fit stay in the main bags. Anything already sitting in the reagent bag counts as a reagent, and trade goods count even where the game does not flag them. On by default; turn it off with "Sort puts crafting reagents into your reagent bag" in the options.
+
 ## v0.8.25
 
 - Fixed: the Buy tab button in the bank window sat on top of the last row of slots. The window now has room for it under the grid.

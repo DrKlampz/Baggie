@@ -95,6 +95,7 @@ B.DEFAULTS = {
     point = nil,         -- saved window position
     keyring = false,
     showReagent = true,  -- reagent bag as its own section (if the game has one)
+    sortReagents = true, -- Sort sends crafting reagents into your reagent bag (if you carry one)
     sectionLabels = true,
     showBags = true,     -- row of your equipped bag slots under the items
     layout = "real",     -- "real" = bag order, nothing moves; "gaps" = new items fill the top-most gap; "compact" = items first
@@ -344,7 +345,7 @@ end
 -- fixed[itemID] = position that item is saved to: those items are placed exactly there.
 -- Returns the list of {from, to} moves: saved items in their spots, everything else packed
 -- to the front in sort order, so the empty space ends up at the back.
-function B.PlanSort(cur, fixed)
+function B.PlanSort(cur, fixed, rcell)
     local n = #cur
     local arr, avail, items = {}, {}, {}
     for i = 1, n do
@@ -357,6 +358,15 @@ function B.PlanSort(cur, fixed)
     end
     local isAvail = {}
     for _, i in ipairs(avail) do isAvail[i] = true end
+    if rcell then
+        -- the reagent bag is settled first, so nothing later in the plan ever has to pull from it
+        local first, rest2 = {}, {}
+        for _, i in ipairs(avail) do if rcell[i] then first[#first + 1] = i else rest2[#rest2 + 1] = i end end
+        if #first > 0 then
+            avail = first
+            for _, i in ipairs(rest2) do avail[#avail + 1] = i end
+        end
+    end
     local tgt, used = {}, {}
     local pinList = {}
     for id, cell in pairs(fixed or {}) do
@@ -373,13 +383,48 @@ function B.PlanSort(cur, fixed)
     end
     local rest = {}
     for k, v in ipairs(items) do if not used[k] then rest[#rest + 1] = v end end
-    table.sort(rest, function(x, y)
+    local function byKey(x, y)
         if x.sk ~= y.sk then return x.sk < y.sk end
         return x.key < y.key
-    end)
-    local r = 1
-    for _, i in ipairs(avail) do
-        if not tgt[i] then tgt[i] = rest[r] or false r = r + 1 end
+    end
+    table.sort(rest, byKey)
+    rcell = rcell or {}
+    local hasR = false
+    for _, i in ipairs(avail) do if rcell[i] then hasR = true break end end
+    if hasR then
+        -- reagents fill the reagent bag first, in order; what does not fit and everything else goes to the other bags
+        -- reagents already in the reagent bag keep their place there before anything else is moved in
+        local inR = {}
+        for _, i in ipairs(avail) do if rcell[i] and arr[i] then inR[arr[i]] = true end end
+        local cap = 0
+        for _, i in ipairs(avail) do if rcell[i] and not tgt[i] then cap = cap + 1 end end
+        local have, more, others = {}, {}, {}
+        for _, v in ipairs(rest) do
+            if v.reag then
+                if inR[v] then have[#have + 1] = v else more[#more + 1] = v end
+            else others[#others + 1] = v end
+        end
+        local reags = {}
+        for _, v in ipairs(have) do reags[#reags + 1] = v end
+        for _, v in ipairs(more) do reags[#reags + 1] = v end
+        local chosen, left = {}, {}
+        for k, v in ipairs(reags) do if k <= cap then chosen[#chosen + 1] = v else left[#left + 1] = v end end
+        table.sort(chosen, byKey)
+        local rr = 1
+        for _, i in ipairs(avail) do
+            if rcell[i] and not tgt[i] then tgt[i] = chosen[rr] or false rr = rr + 1 end
+        end
+        for _, v in ipairs(left) do others[#others + 1] = v end
+        table.sort(others, byKey)
+        local r = 1
+        for _, i in ipairs(avail) do
+            if not rcell[i] and not tgt[i] then tgt[i] = others[r] or false r = r + 1 end
+        end
+    else
+        local r = 1
+        for _, i in ipairs(avail) do
+            if not tgt[i] then tgt[i] = rest[r] or false r = r + 1 end
+        end
     end
     local moves = {}
     for ai, i in ipairs(avail) do
@@ -390,7 +435,12 @@ function B.PlanSort(cur, fixed)
             for aj = ai + 1, #avail do
                 local k = avail[aj]
                 local c = arr[k]
-                if (want and c and c.key == want.key) or (not want and not c) then j = k break end
+                -- only take from a cell that is itself out of place (identical stacks share a key)
+                local tk = tgt[k]
+                local settled = (tk and c and c.key == tk.key) or (not tk and not c)
+                -- whatever sits in cell i now would land in cell k: the reagent bag only takes reagents
+                local fits = not (rcell and rcell[k] and have and not have.reag)
+                if not settled and fits and ((want and c and c.key == want.key) or (not want and not c)) then j = k break end
             end
             if not j then break end
             moves[#moves + 1] = { j, i }
@@ -630,6 +680,24 @@ function B.BankDepositWhere(test)
     return n
 end
 
+-- true for crafting reagents: what a reagent bag takes
+function B.IsReagent(link)
+    if not link then return false end
+    local gi = (_G.C_Item and _G.C_Item.GetItemInfo) or _G.GetItemInfo
+    if gi then
+        local ok, a, _, _, _, _, _, _, _, _, _, _, classID, _, _, _, _, isReag = pcall(gi, link)
+        if ok and a then
+            if isReag then return true end
+            return classID == 5 or classID == 7   -- trade goods and reagents; the flag alone is false on some clients
+        end
+    end
+    if _G.C_Item and _G.C_Item.GetItemInfoInstant then
+        local ok, _, _, _, _, _, classID = pcall(_G.C_Item.GetItemInfoInstant, link)
+        if ok and (classID == 5 or classID == 7) then return true end
+    end
+    return false
+end
+
 -- sort entry for one item (see PlanSort)
 function B.SortEntry(link, id, count, quality)
     local gi = (_G.C_Item and _G.C_Item.GetItemInfo) or _G.GetItemInfo
@@ -641,8 +709,51 @@ function B.SortEntry(link, id, count, quality)
         if okJ then typ, sub = t2, s2 end
     end
     q = tonumber(q or quality) or 1
-    return { id = id, key = (tostring(link):match("item:[^|]+") or tostring(id)) .. "x" .. string.format("%05d", tonumber(count) or 1),
+    local stack = 1
+    if gi then
+        local okS, _, _, _, _, _, _, _, ms = pcall(gi, link)
+        if okS then stack = tonumber(ms) or 1 end
+    end
+    return { id = id, reag = B.IsReagent(link), count = tonumber(count) or 1, stack = stack, key = (tostring(link):match("item:[^|]+") or tostring(id)) .. "x" .. string.format("%05d", tonumber(count) or 1),
         sk = string.format("%s|%s|%d|%s", tostring(typ or "~"), tostring(sub or ""), 9 - q, tostring(name or "")) }
+end
+
+-- moves that fold partial stacks of the same item together: {from, to} cell pairs, fullest stack kept
+function B.PlanMerge(cur, rcell)
+    local by = {}
+    for i, v in ipairs(cur) do
+        if v and not v.skip and (v.stack or 1) > 1 and (v.count or 1) < v.stack then
+            by[v.id] = by[v.id] or {}
+            table.insert(by[v.id], { i = i, n = v.count, st = v.stack })
+        end
+    end
+    local moves = {}
+    for _, list in pairs(by) do
+        if #list > 1 then
+            table.sort(list, function(a, b)
+                local ra, rb = rcell and rcell[a.i] and true or false, rcell and rcell[b.i] and true or false
+                if ra ~= rb then return ra end
+                if a.n ~= b.n then return a.n > b.n end
+                return a.i < b.i
+            end)
+            local ti = 1
+            for si = #list, 2, -1 do
+                local src = list[si]
+                while ti < si and src.n > 0 do
+                    local t = list[ti]
+                    local room = t.st - t.n
+                    if room <= 0 then ti = ti + 1
+                    else
+                        moves[#moves + 1] = { src.i, t.i }
+                        local mv = math.min(room, src.n)
+                        t.n, src.n = t.n + mv, src.n - mv
+                        if src.n > 0 then ti = ti + 1 end
+                    end
+                end
+            end
+        end
+    end
+    return moves
 end
 
 -- opt (all optional): ids = bag ids to sort (default: your bags); noPins = ignore saved spots;
@@ -653,20 +764,33 @@ function B.SortBags(opt)
     if _G.InCombatLockdown and _G.InCombatLockdown() then B.Say("can't sort in combat") return end
     if _G.GetCursorInfo and _G.GetCursorInfo() then B.Say("put down what you're holding first") return end
     local blocked = {}
+    local mergedDone = false
     local Run
     Run = function(attempt)
         local cells, cur = opt.cells, opt.cur
+        local rcell, rcellBag = {}, nil
         if not cells then
             cells, cur = {}, {}
-            for _, bag in ipairs(opt.ids or B.BagIDs()) do
-                local general = (not blocked[bag]) and B.IsGeneralBag(bag)
+            local ids = opt.ids
+            if not ids then
+                ids = B.BagIDs()
+                -- your reagent bag joins the sort so reagents can be packed into it
+                local rb = B.db.sortReagents ~= false and B.ReagentBagID()
+                if rb and not blocked[rb] and B.NumSlots(rb) > 0 then ids[#ids + 1] = rb else rb = nil end
+                rcellBag = rb
+            end
+            for _, bag in ipairs(ids) do
+                local isR = rcellBag and bag == rcellBag
+                local general = (not blocked[bag]) and (isR or B.IsGeneralBag(bag))
                 for sl = 1, B.NumSlots(bag) do
                     cells[#cells + 1] = { bag, sl }                    -- same numbering as the window's cells
+                    if isR and general then rcell[#cells] = true end
                     local _, count, _, quality, link, id = B.SlotInfo(bag, sl)
                     if not general then
                         cur[#cur + 1] = { skip = true }
                     elseif link then
                         cur[#cur + 1] = B.SortEntry(link, id, count, quality)
+                        if isR then cur[#cur].reag = true end   -- it is in the reagent bag, so the bag takes it
                     else
                         cur[#cur + 1] = false
                     end
@@ -681,12 +805,30 @@ function B.SortBags(opt)
                 if #cs > 0 then fixed[id] = cs end
             end
         end
-        local moves = B.PlanSort(cur, fixed)
-        if #moves == 0 then
-            if attempt == 1 then B.Say("already sorted (" .. #cells .. " slots checked)") end
-            return
+        if attempt == 1 and rcellBag and not mergedDone then
+            local nr, nrc, nfree, ngen = 0, 0, 0, 0
+            for i, v in ipairs(cur) do
+                if rcell[i] then nrc = nrc + 1 if not v then nfree = nfree + 1 end
+                elseif v and not v.skip and v.reag then ngen = ngen + 1 end
+            end
+            B.Say(("reagent bag: %d slots, %d free; %d reagent stacks in your other bags"):format(nrc, nfree, ngen))
         end
-        if attempt == 1 then B.Say("sorting: " .. #moves .. " moves") end
+        local moves, mergePhase = nil, false
+        if not mergedDone and not opt.cells then
+            moves = B.PlanMerge(cur, rcell)
+            if #moves > 0 then mergePhase = true end
+            mergedDone = true
+        end
+        if not mergePhase then
+            moves = B.PlanSort(cur, fixed, rcell)
+            if #moves == 0 then
+                if attempt == 1 then B.Say("already sorted (" .. #cells .. " slots checked)") end
+                return
+            end
+            if attempt == 1 then B.Say("sorting: " .. #moves .. " moves") end
+        else
+            B.Say("combining partial stacks first")
+        end
         sorting = true
         local aborted, lastMove = false, nil
         local errF = _G.CreateFrame("Frame")
@@ -712,6 +854,7 @@ function B.SortBags(opt)
                 local last = lastMove
                 if last and not opt.cells and attempt < 8 then
                     local ba, bb = last[1][1], last[2][1]
+                    if rcellBag and (ba == rcellBag or bb == rcellBag) then B.Say("the game refused a move involving the reagent bag, so it is left out of this sort") end
                     local tex = B.SlotInfo(bb, last[2][2])
                     if ba ~= bb then
                         blocked[bb] = true
@@ -727,6 +870,7 @@ function B.SortBags(opt)
             local m = moves[n]
             if not m then
                 sorting = false finish()
+                if mergePhase then return _G.C_Timer.After(0.4, function() Run(attempt) end) end
                 if opt.refresh then opt.refresh() elseif B.Frame and B.Frame.Refresh then B.Frame.Refresh() end
                 return
             end

@@ -157,6 +157,7 @@ local SECTIONS = {
         { key = "lockPos", kind = "check", label = "Lock window position (shows a padlock in the title bar)" },
         { key = "showMinimap", kind = "check", label = "Minimap button (right-click it for options)" },
         { key = "showReagent", kind = "check", label = "Show reagent bag (if this game has one)" },
+        { key = "sortReagents", kind = "check", label = "Sort puts crafting reagents into your reagent bag" },
         { key = "keyring", kind = "check", label = "Show keyring (if this character has one)" },
         { key = "sectionLabels", kind = "check", label = "Label and separate those extra sections" },
     } },
